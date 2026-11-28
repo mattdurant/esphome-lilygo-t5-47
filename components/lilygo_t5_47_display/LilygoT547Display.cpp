@@ -122,6 +122,22 @@ void LilygoT547Display::refresh_changed_columns_() {
   }
 }
 
+// Held pixels fade a little every time the panel is scanned for a neighbour's
+// update. Marking the previous image of every black pixel as white makes epdiy
+// drive each of them black again. Only meaningful with WHITE_TO_GL16, whose
+// white->black drive is strong and which leaves every other transition alone.
+void LilygoT547Display::refresh_black_pixels_() {
+  const size_t bytes = (size_t) epd_width() * (size_t) epd_height() / 2;
+  const uint8_t *front = this->hl.front_fb;
+  uint8_t *back = this->hl.back_fb;
+  for (size_t i = 0; i < bytes; i++) {
+    uint8_t k = back[i];
+    if ((front[i] & 0x0F) == 0x00) k |= 0x0F;
+    if ((front[i] & 0xF0) == 0x00) k |= 0xF0;
+    back[i] = k;
+  }
+}
+
 void LilygoT547Display::flush_screen_changes() {
   // Disable watchdog for this task during long-running display operation
   esp_task_wdt_delete(NULL);
@@ -143,6 +159,10 @@ void LilygoT547Display::flush_screen_changes() {
   }
 
   if (this->column_refresh_ && mode != MODE_EPDIY_WHITE_TO_GL16) this->refresh_changed_columns_();
+  if (this->next_black_refresh_) {
+    if (mode == MODE_EPDIY_WHITE_TO_GL16) this->refresh_black_pixels_();
+    this->next_black_refresh_ = false;
+  }
   ESP_LOGD(TAG, "epd_hl_update_screen mode=%d temperature=%u", (int) mode, (unsigned) this->temperature_);
   err = epd_hl_update_screen(&hl, mode, this->temperature_);
 

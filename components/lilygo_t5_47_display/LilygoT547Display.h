@@ -33,6 +33,8 @@ class LilygoT547Display : public display::DisplayBuffer {
   // Next update uses MODE_EPDIY_WHITE_TO_GL16 (valid only when the panel is
   // currently all white, e.g. right after a white wipe). One-shot.
   void request_white_to_gl16() { this->next_white_to_gl16_ = true; }
+  // One-shot: before the next WHITE_TO_GL16 update, re-drive every black pixel.
+  void request_black_refresh() { this->next_black_refresh_ = true; }
 
   int get_width_internal();
 
@@ -69,6 +71,8 @@ class LilygoT547Display : public display::DisplayBuffer {
   // Re-drive every pixel in any column that changed (see cpp).
   bool column_refresh_ = false;
   bool next_white_to_gl16_ = false;
+  bool next_black_refresh_ = false;
+  void refresh_black_pixels_();
   void refresh_changed_columns_();
 };
 
