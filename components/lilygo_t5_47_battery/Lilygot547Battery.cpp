@@ -1,5 +1,6 @@
 #include "Lilygot547Battery.h"
 #include "esphome/core/log.h"
+#include "esp_idf_version.h"
 
 namespace esphome {
 namespace lilygo_t5_47_battery {
@@ -12,7 +13,9 @@ static const int SAMPLES = 8;
 
 #if LILYGO_BATT_ONESHOT
 
-#if defined(ADC_ATTEN_DB_12)
+// ADC_ATTEN_DB_12 replaced ADC_ATTEN_DB_11 in ESP-IDF 5.2 (they are enum
+// values, so #ifdef cannot detect them; test the IDF version instead).
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 2, 0)
 static const adc_atten_t ATTEN = ADC_ATTEN_DB_12;
 #else
 static const adc_atten_t ATTEN = ADC_ATTEN_DB_11;
