@@ -3,12 +3,20 @@
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/core/hal.h"
 
-// Note: Using legacy ADC driver to maintain compatibility with epdiy library
-// which also uses the legacy driver. Mixing new and legacy drivers causes conflicts.
-// DO NOT use Arduino's analogRead() - it uses the new ADC driver internally
-// and conflicts with the legacy driver used by epdiy.
+// ESP-IDF 5 deprecated the legacy ADC driver (<driver/adc.h>) and newer
+// releases removed it, so use the oneshot driver whenever it exists and fall
+// back to the legacy one on older toolchains. Do not use Arduino's
+// analogRead() here: it shares the oneshot driver's unit and would clash.
+#if __has_include(<esp_adc/adc_oneshot.h>)
+#define LILYGO_BATT_ONESHOT 1
+#include <esp_adc/adc_oneshot.h>
+#include <esp_adc/adc_cali.h>
+#include <esp_adc/adc_cali_scheme.h>
+#else
+#define LILYGO_BATT_ONESHOT 0
 #include <driver/adc.h>
 #include "esp_adc_cal.h"
+#endif
 
 #include "epdiy.h"
 
@@ -25,9 +33,15 @@ class Lilygot547Battery : public PollingComponent {
   void set_voltage_sensor(sensor::Sensor *voltage_sensor) { voltage = voltage_sensor; }
 
  protected:
-  int vref_{1100};
   void update_battery_voltage_();
+  bool ready_{false};
+#if LILYGO_BATT_ONESHOT
+  adc_oneshot_unit_handle_t adc_{nullptr};
+  adc_cali_handle_t cali_{nullptr};
+#else
+  int vref_{1100};
   void calibrate_adc_();
+#endif
 };
 }  // namespace lilygo_t5_47_battery
 }  // namespace esphome

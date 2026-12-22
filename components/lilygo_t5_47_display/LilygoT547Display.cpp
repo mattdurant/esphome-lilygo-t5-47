@@ -29,7 +29,7 @@ void LilygoT547Display::setup() {
   ESP_LOGI(TAG, "Setup: clear_=%s, landscape_=%s, temperature_=%d",
            this->clear_ ? "true" : "false",
            this->landscape_ ? "true" : "false",
-           this->temperature_);
+           (int) this->temperature_);
 
   epd_init(&epd_board_lilygo_t5_47, &ED047TC1, EPD_OPTIONS_DEFAULT);
   hl = epd_hl_init(EPD_BUILTIN_WAVEFORM);
